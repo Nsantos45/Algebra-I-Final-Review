@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Algebra Quest: STAAR Review</title>
-<meta name="claude:search" content="A game-style Algebra I review for 8th graders based on a STAAR practice test. Pick a zone, choose the right formula, answer questions, earn XP and badges, then retry missed questions in the Rescue Room. Looks like graph paper with a fox coach.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -40,9 +39,24 @@ dl{margin:0}dt{font-family:Fredoka;font-weight:700;margin-top:10px}dd{margin:0;c
 button:focus-visible{outline:4px solid var(--b);outline-offset:2px}
 .zr{margin:12px 0}.zr .bar{height:18px;margin-top:4px}.zr .bar i{background:var(--b)}.big{font-family:Fredoka;font-size:2.4em;font-weight:700}.meter{height:26px}.meter i{background:linear-gradient(90deg,var(--a),var(--y),var(--ok))}.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.dot{width:40px;height:40px;border-radius:10px;border:3px solid var(--ink);background:var(--grid);font-family:Fredoka;font-weight:700}.dot.g{background:var(--ok);color:#fff}.dot.r{background:var(--no);color:#fff}.dot.y{background:var(--y);color:#2a1a5e}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button,.tl button{border:3px solid var(--ink);background:var(--card);border-radius:10px;padding:4px 10px;font-weight:800}
+.tabs button.on,.tl button.on{background:var(--y);color:#2a1a5e}
+.tl{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center}
+.sw{width:28px;height:28px;border-radius:50%;border:3px solid var(--ink);padding:0}.sw.on{outline:4px solid var(--y);outline-offset:1px}
+#cv{display:block;border:3px solid var(--ink);border-radius:8px;max-width:100%;touch-action:none;cursor:crosshair;background:#fff}
+input,textarea{font:inherit;color:var(--ink);background:var(--card);border:3px solid var(--ink);border-radius:10px;padding:6px 10px;min-width:0}
+#gf,#ci{flex:1}.mini{width:78px}
+textarea{width:100%;min-height:220px;resize:vertical}
+#so,#co{margin-top:10px}
+@media(min-width:1100px){
+main{max-width:1200px;display:grid;grid-template-columns:minmax(0,700px) minmax(0,460px);gap:0 20px;align-items:start}
+.hud{grid-column:1/3}#app{grid-column:1}
+#ws{grid-column:2;grid-row:2;position:sticky;top:76px;max-height:calc(100vh - 90px);overflow:auto}}
 </style></head><body><main>
-<div class="hud"><span class="fox">🦊</span><span class="pill" id="lv">Lv 1</span><div class="bar"><i id="xb"></i></div><span class="pill" id="xp">0 XP</span><span class="pill" id="st">🔥0</span></div>
-<div id="app"></div></main>
+<div class="hud"><span class="fox">🦊</span><span class="pill" id="lv">Lv 1</span><div class="bar"><i id="xb"></i></div><span class="pill" id="xp">0 XP</span><span class="pill" id="st">🔥0</span><button class="btn" id="wsb" aria-label="Open workspace: graph paper and tools" style="padding:3px 10px">🧰</button></div>
+<div id="app"></div><aside id="ws" class="card" hidden></aside></main>
 <script>
 const T={
 slope:["Slope formula","m = (y₂ − y₁) / (x₂ − x₁)","Two points or a table, and you need steepness or rate of change."],
@@ -143,7 +157,7 @@ function start(ids,rescue,zone){
  run={ids,n:0,right:0,rescue:!!rescue,zone,newMiss:[]};show();
 }
 function show(){
- hud();
+ hud();wsReset();
  if(run.n>=run.ids.length)return end();
  const id=run.ids[run.n],q=Q[id];
  app.innerHTML=`<div class="card"><div class="tag">${Z[q[0]]} · question ${run.n+1} of ${run.ids.length}${run.rescue?' · Rescue Room':''}</div>
@@ -188,5 +202,148 @@ function end(){
  <div class="row">${S.missed.length?'<button class="btn" id="rs">Rescue Room</button>':''}<button class="btn ghost" id="sc">📊 Scoreboard</button><button class="btn alt" id="hm">Back to zones</button></div></div>`;
  hud();if($('#rs'))$('#rs').onclick=()=>start(S.missed.slice(),true);$('#hm').onclick=home;$('#sc').onclick=board;
 }
+/* ================= WORKSPACE: graph paper, calculator, slope helper, notes, formulas ================= */
+/*HELP*/
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const r2=v=>Math.round(v*100)/100;
+function fr(n,d){if(d<0){n=-n;d=-d}const g=gcd(n,d)||1;n/=g;d/=g;return d==1?''+n:n+'/'+d}
+function fq(v){if(!isFinite(v))return'';for(let d=1;d<=100;d++){const n=Math.round(v*d);if(Math.abs(n/d-v)<1e-9)return d==1?''+n:n+'/'+d}return''}
+const nf=v=>fq(v)||''+r2(v);
+function jsx(s){
+ s=s.replace(/([\dx)])(?=[x(])/g,'$1*').replace(/\)(?=\d)/g,')*');
+ s=s.replace(/(^|\()-/g,(m,a)=>a+'0-').replace(/\^/g,'**');
+ return s}
+function mk(s){
+ s=s.toLowerCase().replace(/\s/g,'').replace(/−/g,'-');
+ if(!/^[0-9x+\-*/^().]+$/.test(s))return null;
+ try{const f=new Function('x','return '+jsx(s));if(typeof f(1)!='number')return null;return f}catch(e){return null}}
+function calcEval(raw){
+ raw=raw.toLowerCase().replace(/\s/g,'').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+ if(!raw||!/^[0-9+\-*/^().]*$/.test(raw.replace(/sqrt|pi/g,'')))return null;
+ let s=raw.replace(/pi/g,'Math.PI').replace(/sqrt/g,'Math.sqrt');
+ s=s.replace(/([\d)])(?=\()/g,'$1*').replace(/(^|\()-/g,(m,a)=>a+'0-').replace(/\^/g,'**');
+ try{const v=new Function('return '+s)();return typeof v=='number'&&isFinite(v)?v:null}catch(e){return null}}
+/*END*/
+const ws=$('#ws'),$$=s=>[...document.querySelectorAll(s)];
+ws.innerHTML=`<div class="tabs"><button data-t="g" class="on">📈 Graph</button><button data-t="c">🧮 Calc</button><button data-t="s">📐 Slope</button><button data-t="n">📝 Notes</button><button data-t="f">📚 Formulas</button></div>
+<div class="pane" id="p-g">
+ <div class="tl"><button data-tool="pen" class="on">✏️ Draw</button><button data-tool="pt">📍 Point</button><button data-tool="ln">📏 Line</button><button data-tool="tp">🧪 Test point</button></div>
+ <div class="tl"><span id="sw"></span><button id="gu">↩ Undo</button><button id="gc">🗑 Clear</button></div>
+ <canvas id="cv" aria-label="Graph paper"></canvas>
+ <div class="say" id="gro"></div>
+ <p class="tag">Plot an equation or inequality. Examples: y=-2/3x+4 · y&lt;=3/4x-4 · y=(x+4.5)^2 · x=3</p>
+ <div class="row" style="margin-top:6px"><input id="gf" placeholder="y = 2x + 1" autocomplete="off"><button class="btn alt" id="gp">Plot</button></div>
+</div>
+<div class="pane" id="p-c" hidden>
+ <p class="tag">Type a problem like (−6.5 − (−8.5)) ÷ 2 or sqrt(49). Use ^ for powers.</p>
+ <div class="row" style="margin-top:6px"><input id="ci" placeholder="-4*(2*3-7)" autocomplete="off"><button class="btn alt" id="cb">=</button></div>
+ <div class="tl" style="margin-top:10px">${['(',')','^','sqrt(','pi','×','÷','−','C'].map(k=>`<button data-ins="${k}">${k}</button>`).join('')}</div>
+ <div class="say" id="co">Answers show as a decimal and a fraction.</div>
+</div>
+<div class="pane" id="p-s" hidden>
+ <p class="tag">Slope helper. Enter two points and see every step.</p>
+ <div class="tl">(<input class="mini" id="x1" type="number" step="any" placeholder="x₁">,<input class="mini" id="y1" type="number" step="any" placeholder="y₁">)</div>
+ <div class="tl">(<input class="mini" id="x2" type="number" step="any" placeholder="x₂">,<input class="mini" id="y2" type="number" step="any" placeholder="y₂">)</div>
+ <div class="row"><button class="btn alt" id="sb2">Find slope and equation</button><button class="btn ghost" id="sg">Show on graph</button></div>
+ <div class="say" id="so">Fill in two points.</div>
+</div>
+<div class="pane" id="p-n" hidden><textarea id="nt" placeholder="Scratch work goes here…"></textarea><div class="row"><button class="btn ghost" id="nc">Clear notes</button></div></div>
+<div class="pane" id="p-f" hidden><dl>${Object.values(T).map(t=>`<dt>${t[0]}</dt><dd><span class="f1">${t[1]}</span><br>${t[2]}</dd>`).join('')}</dl></div>`;
+$$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.classList.toggle('on',x==b));$$('.pane').forEach(p=>p.hidden=p.id!='p-'+b.dataset.t);if(b.dataset.t=='g')gfit()});
+
+/* ---- graph paper ---- */
+const cv=$('#cv'),cx=cv.getContext('2d'),COLS=['#ff5d8f','#1fb5a5','#6c3df0','#f08c00'];
+const G={tool:'pen',col:COLS[0],items:[],pend:null,cur:null,w:400,R:10};
+const px=x=>(x+G.R)/(2*G.R)*G.w,py=y=>(G.R-y)/(2*G.R)*G.w,ux=p=>p/G.w*2*G.R-G.R,uy=p=>G.R-p/G.w*2*G.R;
+const say=t=>{$('#gro').textContent=t};
+const HINT={pen:'Draw anything: sketch a curve, shade, or circle a point.',pt:'Tap to drop points. They snap to the grid and show their coordinates.',ln:'Tap two points. I’ll draw the whole line and tell you the slope.',tp:'First plot an inequality below. Then tap a spot to see if it is a solution.'};
+$('#sw').innerHTML=COLS.map((c,i)=>`<button class="sw${i?'':' on'}" data-c="${c}" style="background:${c}" aria-label="Color ${i+1}"></button>`).join(' ');
+$$('.sw').forEach(b=>b.onclick=()=>{G.col=b.dataset.c;$$('.sw').forEach(x=>x.classList.toggle('on',x==b))});
+$$('[data-tool]').forEach(b=>b.onclick=()=>{G.tool=b.dataset.tool;G.pend=null;$$('[data-tool]').forEach(x=>x.classList.toggle('on',x==b));say(HINT[G.tool]);gdraw()});
+$('#gu').onclick=()=>{G.items.pop();G.pend=null;gdraw()};
+$('#gc').onclick=()=>{G.items=[];G.pend=null;gdraw();say(HINT[G.tool])};
+function gfit(){const w=Math.max(260,Math.min(ws.clientWidth-40||400,520)),d=devicePixelRatio||1;G.w=w;cv.style.width=w+'px';cv.style.height=w+'px';cv.width=w*d;cv.height=w*d;cx.setTransform(d,0,0,d,0,0);gdraw()}
+function dot(x,y,c,lab){cx.setLineDash([]);cx.fillStyle=c;cx.beginPath();cx.arc(px(x),py(y),5,0,7);cx.fill();cx.strokeStyle='#2a1a5e';cx.lineWidth=1.5;cx.stroke();if(lab){cx.fillStyle='#2a1a5e';cx.font='bold 11px Nunito,sans-serif';cx.textAlign='left';cx.fillText(lab,px(x)+8,py(y)-8)}}
+function plotFn(it){
+ const R=G.R;cx.setLineDash(it.dash?[8,6]:[]);cx.lineWidth=3;cx.strokeStyle=it.c;
+ if(it.vx!=null){
+  if(it.sh){cx.fillStyle=it.c+'33';it.sh=='gt'?cx.fillRect(px(it.vx),0,G.w-px(it.vx),G.w):cx.fillRect(0,0,px(it.vx),G.w)}
+  cx.beginPath();cx.moveTo(px(it.vx),0);cx.lineTo(px(it.vx),G.w);cx.stroke();return}
+ const pts=[];for(let x=-R;x<=R+1e-9;x+=0.1){const y=it.f(x);if(isFinite(y)&&Math.abs(y)<60)pts.push([x,y])}
+ if(!pts.length)return;
+ if(it.sh){cx.fillStyle=it.c+'33';cx.beginPath();const edge=it.sh=='gt'?-5:G.w+5;cx.moveTo(px(pts[0][0]),edge);pts.forEach(p=>cx.lineTo(px(p[0]),py(p[1])));cx.lineTo(px(pts[pts.length-1][0]),edge);cx.closePath();cx.fill()}
+ cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(px(p[0]),py(p[1])):cx.moveTo(px(p[0]),py(p[1])));cx.stroke()}
+function drawItem(it){
+ cx.setLineDash([]);cx.lineWidth=3;cx.strokeStyle=it.c;cx.lineCap='round';cx.lineJoin='round';
+ if(it.t=='pen'){cx.beginPath();it.p.forEach((q,i)=>i?cx.lineTo(px(q[0]),py(q[1])):cx.moveTo(px(q[0]),py(q[1])));cx.stroke()}
+ else if(it.t=='pt')dot(it.x,it.y,it.c,'('+r2(it.x)+', '+r2(it.y)+')');
+ else if(it.t=='tp')dot(it.x,it.y,it.ok?'#12a150':'#d6336c',(it.ok?'✓ ':'✗ ')+'('+r2(it.x)+', '+r2(it.y)+')');
+ else if(it.t=='ln'){const a=it.a,b=it.b;a.x==b.x?plotFn({vx:a.x,c:it.c}):plotFn({f:x=>a.y+(b.y-a.y)/(b.x-a.x)*(x-a.x),c:it.c});dot(a.x,a.y,it.c,'('+a.x+', '+a.y+')');dot(b.x,b.y,it.c,'('+b.x+', '+b.y+')')}
+ else if(it.t=='fn')plotFn(it)}
+function gdraw(){
+ const w=G.w,R=G.R;cx.setLineDash([]);cx.fillStyle='#fff';cx.fillRect(0,0,w,w);
+ cx.lineWidth=1;cx.strokeStyle='#cfe9df';cx.beginPath();
+ for(let i=-R;i<=R;i++){cx.moveTo(px(i),0);cx.lineTo(px(i),w);cx.moveTo(0,py(i));cx.lineTo(w,py(i))}cx.stroke();
+ cx.strokeStyle='#2a1a5e';cx.lineWidth=2;cx.beginPath();cx.moveTo(px(0),0);cx.lineTo(px(0),w);cx.moveTo(0,py(0));cx.lineTo(w,py(0));cx.stroke();
+ cx.fillStyle='#2a1a5e';cx.font='10px Nunito,sans-serif';
+ for(let i=-R+2;i<R;i+=2){if(!i)continue;cx.textAlign='center';cx.fillText(i,px(i),py(0)+12);cx.textAlign='right';cx.fillText(i,px(0)-4,py(i)+3)}
+ cx.textAlign='center';cx.fillText('x',w-8,py(0)-6);cx.fillText('y',px(0)+10,10);
+ G.items.forEach(drawItem);if(G.cur)drawItem(G.cur);
+ if(G.pend)dot(G.pend.x,G.pend.y,G.col)}
+function slopeMsg(a,b){const run=b.x-a.x,rise=b.y-a.y;if(!run)return'Vertical line: x = '+a.x+'. Slope is undefined.';const m=rise/run;return'Rise '+rise+' ÷ Run '+run+' = slope '+fr(rise,run)+'.  y-intercept b = '+nf(a.y-m*a.x)}
+function pos(e){const r=cv.getBoundingClientRect();return{x:ux((e.clientX-r.left)/r.width*G.w),y:uy((e.clientY-r.top)/r.height*G.w)}}
+let down=false;
+cv.addEventListener('pointerdown',e=>{
+ const p=pos(e),s={x:Math.round(p.x),y:Math.round(p.y)};
+ if(G.tool=='pen'){down=true;cv.setPointerCapture(e.pointerId);G.cur={t:'pen',p:[[p.x,p.y]],c:G.col}}
+ else if(G.tool=='pt'){G.items.push({t:'pt',x:s.x,y:s.y,c:G.col});say('Point ('+s.x+', '+s.y+')')}
+ else if(G.tool=='ln'){
+  if(!G.pend){G.pend=s;say('Now tap a second point.')}
+  else if(G.pend.x==s.x&&G.pend.y==s.y)say('Pick a different second point.');
+  else{G.items.push({t:'ln',a:G.pend,b:s,c:G.col});say(slopeMsg(G.pend,s));G.pend=null}}
+ else if(G.tool=='tp'){
+  const q=G.items.slice().reverse().find(i=>i.t=='fn'&&i.rel&&i.rel!='=');
+  if(!q)say('Plot an inequality first, like y<=3/4x-4.');
+  else{const v=q.vx!=null?s.x:s.y,t=q.vx!=null?q.vx:q.f(s.x),c={'<':v<t,'<=':v<=t,'>':v>t,'>=':v>=t}[q.rel];
+   G.items.push({t:'tp',x:s.x,y:s.y,ok:c});say('('+s.x+', '+s.y+') '+(c?'makes it TRUE ✓ so it is a solution (shaded side).':'makes it FALSE ✗ so it is NOT a solution.'))}}
+ gdraw()});
+cv.addEventListener('pointermove',e=>{if(down&&G.cur){const p=pos(e);G.cur.p.push([p.x,p.y]);gdraw()}});
+['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,()=>{if(down&&G.cur)G.items.push(G.cur);G.cur=null;down=false;gdraw()}));
+function plotInput(){
+ const s=$('#gf').value.toLowerCase().replace(/\s/g,'').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/−/g,'-');
+ const v=s.match(/^x(<=|>=|<|>|=)(-?\d*\.?\d+)$/);
+ if(v){const rel=v[1];G.items.push({t:'fn',vx:+v[2],c:G.col,dash:rel=='<'||rel=='>',sh:rel[0]=='>'?'gt':rel[0]=='<'?'lt':null,rel});say('Plotted '+s+'.');gdraw();return}
+ const m=s.match(/^(?:y|f\(x\)|g\(x\))(<=|>=|<|>|=)(.*)$/),rel=m?m[1]:'=',f=mk(m?m[2]:s);
+ if(!f){say('I couldn’t read that. Try y=2x+1, y<=3/4x-4 or y=(x+4.5)^2');return}
+ G.items.push({t:'fn',f,c:G.col,dash:rel=='<'||rel=='>',sh:rel[0]=='>'?'gt':rel[0]=='<'?'lt':null,rel});
+ say(rel=='='?'Plotted '+s+'.':'Dashed line means < or >, solid means ≤ or ≥. Shading shows where it is true. Try 🧪 Test point.');gdraw()}
+$('#gp').onclick=plotInput;$('#gf').addEventListener('keydown',e=>{if(e.key=='Enter')plotInput()});
+
+/* ---- calculator ---- */
+function doCalc(){const raw=$('#ci').value;if(!raw.trim())return;const v=calcEval(raw);
+ if(v===null){$('#co').textContent='I can’t read that. Use numbers, + − × ÷ ^ ( ) sqrt pi.';return}
+ const f=fq(v);$('#co').textContent='= '+Math.round(v*1e6)/1e6+(f.includes('/')?'   =   '+f:'')}
+$('#cb').onclick=doCalc;$('#ci').addEventListener('keydown',e=>{if(e.key=='Enter')doCalc()});
+$$('[data-ins]').forEach(b=>b.onclick=()=>{const i=$('#ci'),k=b.dataset.ins;if(k=='C'){i.value='';$('#co').textContent='Answers show as a decimal and a fraction.'}else{i.value+=k==='×'?'*':k==='÷'?'/':k==='−'?'-':k}i.focus()});
+
+/* ---- slope helper ---- */
+function slopeHelp(){
+ const [a,b,c,d]=['x1','y1','x2','y2'].map(k=>parseFloat($('#'+k).value));
+ if([a,b,c,d].some(isNaN))return $('#so').textContent='Fill in all four numbers.';
+ const rise=d-b,run=c-a;
+ if(!run)return $('#so').innerHTML=`Same x-value, so it is a <b>vertical line: x = ${a}</b>. Slope is undefined.`;
+ const m=rise/run,bb=b-m*a;
+ $('#so').innerHTML=`<b>1.</b> rise = y₂ − y₁ = ${d} − ${b} = ${r2(rise)}<br><b>2.</b> run = x₂ − x₁ = ${c} − ${a} = ${r2(run)}<br><b>3.</b> slope m = rise ÷ run = <b>${nf(m)}</b><br><b>4.</b> b = y₁ − m·x₁ = ${b} − (${nf(m)})(${a}) = <b>${nf(bb)}</b><br><b>Equation:</b> <span class="f1">y = ${nf(m)}x ${bb<0?'−':'+'} ${nf(Math.abs(bb))}</span><br><b>Point-slope:</b> y − ${b} = ${nf(m)}(x − ${a})`}
+$('#sb2').onclick=slopeHelp;
+$('#sg').onclick=()=>{slopeHelp();const v=['x1','y1','x2','y2'].map(k=>parseFloat($('#'+k).value));
+ if(v.some(isNaN)||v.some(n=>Math.abs(n)>10))return;
+ G.items.push({t:'ln',a:{x:v[0],y:v[1]},b:{x:v[2],y:v[3]},c:G.col});document.querySelector('.tabs [data-t=g]').click()};
+$('#nc').onclick=()=>{$('#nt').value=''};
+
+/* ---- open/close + reset per question ---- */
+$('#wsb').onclick=()=>{ws.hidden=!ws.hidden;if(!ws.hidden){gfit();say(HINT[G.tool]);if(innerWidth<1100)ws.scrollIntoView({behavior:'smooth'})}};
+function wsReset(){G.items=[];G.pend=null;G.cur=null;if(innerWidth>=1100&&ws.hidden)ws.hidden=false;if(!ws.hidden){gfit();say(HINT[G.tool])}}
+addEventListener('resize',()=>{if(!ws.hidden)gfit()});
+
 home();
 </script></body></html>
